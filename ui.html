@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SD 1.5 Local Generator</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2c313a; --text:#e8eaed; --mute:#9aa3af; --accent:#7c9cff; --bad:#ff7a7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, Segoe UI, sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:20px 16px 60px; display:grid; grid-template-columns:minmax(300px,420px) 1fr; gap:20px; }
+  @media (max-width:820px){ .wrap{ grid-template-columns:1fr; } }
+  h1 { font-size:18px; margin:0 0 14px; font-weight:600; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  label { display:block; font-size:12px; color:var(--mute); margin:12px 0 4px; }
+  textarea, input, select { width:100%; background:#121418; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font:inherit; }
+  textarea { resize:vertical; min-height:74px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .chk { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--text); font-size:14px; }
+  .chk input { width:auto; }
+  button { width:100%; margin-top:16px; padding:11px; border:0; border-radius:8px; background:var(--accent); color:#0b1020; font-weight:600; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .stage { min-height:360px; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--mute); }
+  .stage img { max-width:100%; border-radius:8px; }
+  .meta { margin-top:10px; font-size:13px; color:var(--mute); }
+  .err { color:var(--bad); }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px; margin-top:14px; }
+  .thumbs img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; cursor:pointer; border:1px solid var(--line); }
+  details { margin-top:12px; font-size:12px; color:var(--mute); }
+  pre { white-space:pre-wrap; word-break:break-word; background:#12141a; padding:10px; border-radius:6px; }
+  .warn { font-size:13px; color:#ffcf6b; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h1>Portable SD Generator</h1>
+    <div id="warn" class="warn"></div>
+
+    <label for="model">Model</label>
+    <select id="model"></select>
+    <details><summary>Install or shrink models</summary>
+      <label for="cat">Models under 2 GB</label><select id="cat"></select>
+      <label for="url">Or paste a direct download link (.safetensors / .gguf / .ckpt)</label><input id="url" placeholder="https://...">
+      <button id="install">Install</button>
+      <button id="shrink">Shrink selected model (Q8 copy)</button>
+    </details>
+    <div class="meta" id="status"></div>
+
+    <label for="prompt">Prompt</label>
+    <textarea id="prompt">RAW photo, portrait of an elderly fisherman on a wooden boat at sunrise, detailed skin texture, soft natural light, 8k uhd, dslr, film grain, Fujifilm XT3</textarea>
+
+    <label for="neg">Negative prompt</label>
+    <textarea id="neg">(deformed iris, deformed pupils, semi-realistic, cgi, 3d, render, sketch, cartoon, drawing, anime), text, cropped, out of frame, worst quality, low quality, jpeg artifacts, ugly, duplicate, morbid, mutilated, extra fingers, mutated hands, poorly drawn hands, poorly drawn face, mutation, deformed, blurry, bad anatomy, bad proportions, extra limbs, disfigured, malformed limbs, fused fingers, too many fingers, long neck</textarea>
+
+    <div class="row">
+      <div>
+        <label for="mode">Mode</label>
+        <select id="mode">
+          <option value="fast">Fast (LCM, 4 steps)</option>
+          <option value="turbo">Turbo (turbo models, 4 steps)</option>
+          <option value="quality">Quality (DPM++ 2M, 20 steps)</option>
+        </select>
+      </div>
+      <div>
+        <label for="backend">Run on</label>
+        <select id="backend">
+          <option value="vulkan">GPU (Vulkan)</option>
+          <option value="cpu">CPU (safe)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="size">Size</label>
+        <select id="size">
+          <option value="512x512">512 &times; 512</option>
+          <option value="512x768">512 &times; 768 (portrait)</option>
+          <option value="768x512">768 &times; 512 (landscape)</option>
+          <option value="384x384">384 &times; 384 (fastest)</option>
+        </select>
+      </div>
+      <div>
+        <label for="seed">Seed (-1 = random)</label>
+        <input id="seed" type="number" value="-1">
+      </div>
+    </div>
+
+    <div class="row3">
+      <div><label for="steps">Steps</label><input id="steps" type="number" min="1" max="50" value="4"></div>
+      <div><label for="cfg">CFG</label><input id="cfg" type="number" min="1" max="15" step="0.5" value="1.5"></div>
+      <div><label for="threads">CPU threads</label><input id="threads" type="number" min="1" max="64" value="4"></div>
+    </div>
+
+    <label class="chk"><input id="taesd" type="checkbox" checked> Fast decoder (TAESD): quicker and lighter, slightly softer detail</label>
+
+    <label class="chk"><input id="vaecpu" type="checkbox" checked> GPU: decode the final image on CPU (more reliable on AMD integrated graphics)</label>
+
+    <button id="go">Generate</button>
+    <button id="bench">Test CPU vs GPU on this PC</button>
+  </div>
+
+  <div>
+    <div class="panel">
+      <div class="stage" id="stage">Your image will appear here.</div>
+      <div class="meta" id="meta"></div>
+      <details id="logbox" hidden><summary>Engine log</summary><pre id="log"></pre></details>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const presets = {
+  fast:    { steps:4,  cfg:1.5, taesd:true },
+  turbo:   { steps:4,  cfg:1,   taesd:true },
+  quality: { steps:20, cfg:6,   taesd:false }
+};
+$('mode').addEventListener('change', () => {
+  const p = presets[$('mode').value];
+  $('steps').value = p.steps; $('cfg').value = p.cfg; $('taesd').checked = p.taesd;
+});
+
+const HF = 'https://huggingface.co/';
+const catalog = [
+  ['SD 1.5 Q8, general use (1.76 GB)', HF+'second-state/stable-diffusion-v1-5-GGUF/resolve/main/stable-diffusion-v1-5-pruned-emaonly-Q8_0.gguf'],
+  ['SD 1.5 Q4, low RAM (1.57 GB)', HF+'second-state/stable-diffusion-v1-5-GGUF/resolve/main/stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf'],
+  ['SD-Turbo Q4, very fast (1.85 GB)', HF+'samoudi/sd-turbo-gguf/resolve/main/sd_turbo_q4_0.gguf']
+];
+catalog.forEach(c => $('cat').add(new Option(c[0], c[1])));
+function autoMode() {
+  const m = $('model').value;
+  $('mode').value = /turbo/i.test(m) ? 'turbo' : /xl|sd2|v2-/i.test(m) ? 'quality' : 'fast';
+  $('mode').dispatchEvent(new Event('change'));
+}
+$('model').addEventListener('change', autoMode);
+let first = true, busy = false;
+async function refresh() {
+  if (busy) return;
+  try {
+    const i = await (await fetch('/info')).json();
+    const old = $('model').value;
+    $('model').replaceChildren(...i.models.map(m => new Option(m.name + ' (' + m.gb + ' GB)', m.name)));
+    if (i.models.some(m => m.name === old)) $('model').value = old; else autoMode();
+    $('status').textContent = i.status;
+    $('warn').textContent = !i.cpu ? 'CPU engine missing: run setup.bat.' : !i.models.length ? 'No model yet: install one below.' : '';
+    if (first) { first = false; $('threads').value = i.cores || 4; $('backend').value = i.vulkan ? 'vulkan' : 'cpu'; }
+  } catch (e) {}
+}
+refresh(); setInterval(refresh, 3000);
+async function post(path, body) {
+  const d = await (await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) })).json();
+  if (!d.ok) alert(d.error); else refresh();
+}
+$('install').onclick = () => post('/install', { url: $('url').value.trim() || $('cat').value });
+$('shrink').onclick = () => post('/shrink', { name: $('model').value });
+
+$('bench').onclick = async () => {
+  if (!$('model').value) return;
+  busy = true; $('go').disabled = $('bench').disabled = true;
+  const times = {}; $('stage').innerHTML = '';
+  try {
+    for (const backend of ['vulkan', 'cpu']) {
+      $('meta').textContent = 'Testing ' + backend + '... this can take several minutes.';
+      const body = { model:$('model').value, prompt:'photo of a red apple on a wooden table', negative:'', mode:$('mode').value, backend,
+        width:512, height:512, steps:+$('steps').value, cfg:+$('cfg').value, seed:42, threads:+$('threads').value, taesd:$('taesd').checked, vaecpu:$('vaecpu').checked };
+      const d = await (await fetch('/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) })).json();
+      if (!d.ok || d.note) continue;
+      times[backend] = d.seconds;
+      $('stage').insertAdjacentHTML('beforeend', '<figure style="margin:4px;width:48%"><img src="/outputs/' + d.file + '"><figcaption>' + backend + ': ' + d.seconds + ' s</figcaption></figure>');
+    }
+    const best = Object.keys(times).sort((a, b) => times[a] - times[b])[0];
+    if (best) $('backend').value = best;
+    $('meta').textContent = best ? 'Selected ' + best + '. If its picture looks broken, choose the other one.' : 'Both tests failed. Check the black window.';
+  } catch (e) { $('meta').textContent = 'Test failed: ' + e; }
+  busy = false; $('go').disabled = $('bench').disabled = false;
+};
+
+let timer;
+$('go').addEventListener('click', async () => {
+  const [w, h] = $('size').value.split('x').map(Number);
+  const body = {
+    model: $('model').value, prompt: $('prompt').value, negative: $('neg').value, mode: $('mode').value, backend: $('backend').value,
+    width: w, height: h, steps: +$('steps').value, cfg: +$('cfg').value, seed: +$('seed').value,
+    threads: +$('threads').value, taesd: $('taesd').checked, vaecpu: $('vaecpu').checked
+  };
+  $('go').disabled = true; busy = true;
+  $('logbox').hidden = true;
+  const t0 = Date.now();
+  $('stage').innerHTML = 'Generating&hellip; do not close the black PowerShell window.';
+  timer = setInterval(() => { $('meta').textContent = ((Date.now() - t0) / 1000).toFixed(0) + ' s elapsed'; }, 500);
+  try {
+    const res = await fetch('/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const d = await res.json();
+    if (d.ok) {
+      const url = '/outputs/' + d.file;
+      $('stage').innerHTML = '<img src="' + url + '" alt="result">';
+      $('meta').textContent = d.seconds + ' s · seed ' + d.seed + ' · saved in the outputs folder';
+      const t = document.createElement('img'); t.src = url;
+      t.onclick = () => { $('stage').innerHTML = '<img src="' + url + '">'; };
+      $('thumbs').prepend(t);
+    } else {
+      $('stage').innerHTML = '<span class="err">' + (d.error || 'Failed') + '</span>';
+      $('meta').textContent = '';
+    }
+    if (d.note) { $('meta').textContent += ' \u00b7 ' + d.note; }
+    if (d.log) { $('log').textContent = d.log; $('logbox').hidden = false; }
+  } catch (e) {
+    $('stage').innerHTML = '<span class="err">Could not reach the local server: ' + e + '</span>';
+  } finally {
+    clearInterval(timer); $('go').disabled = false; busy = false;
+  }
+});
+</script>
+</body>
+</html>
