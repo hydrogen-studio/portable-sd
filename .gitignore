@@ -1,0 +1,11 @@
+# Downloaded by setup.bat
+bin/
+models/*
+!models/.gitkeep
+
+# Generated images
+outputs/*
+!outputs/.gitkeep
+
+*.part
+*.part.gguf
