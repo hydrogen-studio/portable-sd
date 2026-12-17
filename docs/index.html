@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portable SD: Stable Diffusion on a pen drive</title>
+<meta name="description" content="Portable SD is an offline Stable Diffusion image generator for Windows that runs from a USB drive. Try the live preview below.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
+<style>
+  :root { color-scheme: dark; --bg:#0d0f1c; --bg2:#14172b; --panel:#171a30; --line:#2a2f52; --text:#eceefb; --mute:#9aa3c7; --accent:#7c9cff; --accent2:#c58bff; --ok:#9fe3b4; --bad:#ff8a8a; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:radial-gradient(1200px 600px at 80% -10%, #2a1f55 0%, transparent 60%), var(--bg); color:var(--text); font:16px/1.6 system-ui, "Segoe UI", sans-serif; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+  nav { display:flex; align-items:center; justify-content:space-between; padding:18px 0; }
+  nav .brand { font-weight:700; font-size:18px; color:var(--text); }
+  nav .links { display:flex; gap:20px; font-size:14px; }
+  .hero { text-align:center; padding:56px 0 40px; }
+  .hero h1 { font-size:clamp(34px,6vw,62px); line-height:1.1; margin:0 0 16px; letter-spacing:-.02em; }
+  .grad { background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { max-width:640px; margin:0 auto 28px; color:var(--mute); font-size:18px; }
+  .cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:12px 22px; border-radius:10px; font-weight:600; border:1px solid var(--line); color:var(--text); background:var(--panel); cursor:pointer; font-size:15px; }
+  .btn.primary { background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b1020; border:0; }
+  .btn:hover { text-decoration:none; filter:brightness(1.1); }
+  .pills { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:24px; }
+  .pill { font-size:13px; padding:4px 12px; border-radius:999px; background:var(--panel); border:1px solid var(--line); color:var(--mute); }
+  section { padding:44px 0; }
+  h2 { font-size:30px; margin:0 0 8px; letter-spacing:-.01em; }
+  .sub { color:var(--mute); margin:0 0 24px; }
+  .demo { display:grid; grid-template-columns:minmax(280px,400px) 1fr; gap:20px; }
+  @media (max-width:820px){ .demo { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  label { display:block; font-size:12px; color:var(--mute); margin:12px 0 4px; }
+  label:first-child { margin-top:0; }
+  textarea, input, select { width:100%; background:#0f1124; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 11px; font:inherit; font-size:14px; }
+  textarea { resize:vertical; min-height:96px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .panel .btn { width:100%; margin-top:16px; }
+  .btn:disabled { opacity:.55; cursor:wait; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chip { font-size:12px; padding:4px 10px; border-radius:999px; background:#0f1124; border:1px solid var(--line); color:var(--mute); cursor:pointer; }
+  .chip:hover { color:var(--text); border-color:var(--accent); }
+  .stage { position:relative; min-height:340px; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--mute); border-radius:10px; background:#0f1124; overflow:hidden; }
+  .stage img { max-width:100%; display:block; border-radius:10px; }
+  .spinner { width:34px; height:34px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; margin:0 auto 12px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .meta { margin-top:10px; font-size:13px; color:var(--mute); display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .err { color:var(--bad); }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px; margin-top:14px; }
+  .thumbs img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1px solid var(--line); cursor:pointer; }
+  .note { font-size:13px; color:var(--mute); margin-top:14px; padding:10px 12px; border-left:3px solid var(--accent2); background:#12152b; border-radius:0 8px 8px 0; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card p { margin:0; color:var(--mute); font-size:14px; }
+  .card .ic { font-size:26px; margin-bottom:8px; }
+  .steps { counter-reset:s; display:grid; gap:14px; }
+  .step { display:flex; gap:16px; align-items:flex-start; }
+  .step::before { counter-increment:s; content:counter(s); flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#0b1020; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .step h3 { margin:0; font-size:17px; }
+  .step p { margin:2px 0 0; color:var(--mute); font-size:14px; }
+  code { background:#0f1124; border:1px solid var(--line); padding:1px 7px; border-radius:6px; font-size:13px; }
+  footer { border-top:1px solid var(--line); margin-top:30px; padding:26px 0 40px; color:var(--mute); font-size:14px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#top">🎨 Portable SD</a>
+    <div class="links"><a href="#demo">Try it</a><a href="#features">Features</a><a href="#start">Get started</a><a id="navRepo" href="#">GitHub</a></div>
+  </nav>
+
+  <header class="hero" id="top">
+    <h1>Stable Diffusion on a <span class="grad">pen drive</span></h1>
+    <p>Plug it into any Windows PC, run one file, and generate images in your browser. Offline, private, and no installation.</p>
+    <div class="cta">
+      <a class="btn primary" id="ctaDownload" href="#">Download</a>
+      <a class="btn" href="#demo">Try the live preview</a>
+    </div>
+    <div class="pills"><span class="pill">Windows 10/11</span><span class="pill">CPU + Vulkan GPU</span><span class="pill">100% offline</span><span class="pill">Open source · MIT</span></div>
+  </header>
+
+  <section id="demo">
+    <h2>Live preview</h2>
+    <p class="sub">Type a prompt and make an image right here. This preview runs in the cloud so you can try it first.</p>
+    <div class="demo">
+      <div class="panel">
+        <label for="prompt">Prompt</label>
+        <textarea id="prompt">portrait of an elderly fisherman on a wooden boat at sunrise, soft natural light, detailed skin texture, film photo</textarea>
+        <div class="chips" id="chips"></div>
+        <div class="row">
+          <div><label for="size">Size</label>
+            <select id="size"><option value="512x512">512 × 512</option><option value="512x768">512 × 768 (portrait)</option><option value="768x512">768 × 512 (landscape)</option></select></div>
+          <div><label for="model">Style engine</label>
+            <select id="model"><option value="flux">Detailed (flux)</option><option value="turbo">Fast (turbo)</option></select></div>
+        </div>
+        <label for="seed">Seed (blank = random)</label>
+        <input id="seed" type="number" placeholder="random">
+        <button class="btn primary" id="go">Generate</button>
+        <div class="note">The cloud preview uses a free third-party image service. The downloadable Portable SD runs Stable Diffusion entirely on your own PC and sends nothing anywhere.</div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="stage" id="stage">Your image will appear here.</div>
+          <div class="meta"><span id="meta"></span><a id="save" href="#" target="_blank" rel="noopener" hidden>Open full size</a></div>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>Why Portable SD</h2>
+    <p class="sub">Everything is in one folder. Nothing touches the host computer.</p>
+    <div class="cards">
+      <div class="card"><div class="ic">🔌</div><h3>Plug and play</h3><p>Run <code>start.bat</code> on any Windows PC. No Python, no installer, no admin rights.</p></div>
+      <div class="card"><div class="ic">🔒</div><h3>Private</h3><p>Prompts and images never leave the machine. It even works with no internet.</p></div>
+      <div class="card"><div class="ic">⚡</div><h3>GPU or CPU</h3><p>Vulkan acceleration for NVIDIA, AMD and Intel, with automatic CPU fallback.</p></div>
+      <div class="card"><div class="ic">🎛️</div><h3>Three modes</h3><p>Fast LCM in 4 steps, SD-Turbo, or a 20-step Quality mode with DPM++ 2M.</p></div>
+      <div class="card"><div class="ic">📦</div><h3>Model manager</h3><p>Install models from a list or a link, and shrink them to compact Q8 files.</p></div>
+      <div class="card"><div class="ic">⏱️</div><h3>CPU vs GPU test</h3><p>One click benchmarks the PC in front of you and picks the faster option.</p></div>
+    </div>
+  </section>
+
+  <section id="start">
+    <h2>Get started in 3 steps</h2>
+    <p class="sub">Requires Windows 10/11 (64-bit) and a 16 GB or larger drive.</p>
+    <div class="steps">
+      <div class="step"><div><h3>Download and copy to your drive</h3><p>Unzip the project onto a USB 3 pen drive or any folder.</p></div></div>
+      <div class="step"><div><h3>Run <code>setup.bat</code> once</h3><p>Downloads the engine and Stable Diffusion 1.5 (about 2 GB). Needs internet this one time.</p></div></div>
+      <div class="step"><div><h3>Run <code>start.bat</code></h3><p>Your browser opens at <code>localhost:7860</code>. Type a prompt and press Generate.</p></div></div>
+    </div>
+  </section>
+
+  <footer>
+    Built on <a href="https://github.com/leejet/stable-diffusion.cpp" target="_blank" rel="noopener">stable-diffusion.cpp</a> ·
+    <a id="footRepo" href="#">Source on GitHub</a> · MIT License
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Work out the repo link from the GitHub Pages address (user.github.io/repo/)
+(function () {
+  const h = location.hostname, m = h.match(/^(.+)\.github\.io$/);
+  const repo = location.pathname.split('/')[1];
+  const url = m && repo ? 'https://github.com/' + m[1] + '/' + repo : 'https://github.com/';
+  ['navRepo','footRepo'].forEach(i => $(i).href = url);
+  $('ctaDownload').href = url + (m && repo ? '/archive/refs/heads/main.zip' : '');
+})();
+
+const ideas = [
+  'a cozy cabin in snowy mountains at dusk, warm lights, cinematic',
+  'macro photo of a dewdrop on a green leaf, bokeh, 8k',
+  'cyberpunk street market in the rain, neon signs, reflections',
+  'a friendly robot gardening in a greenhouse, soft light, illustration',
+  'ancient temple in a misty jungle, golden hour, ultra detailed',
+  'a red fox in an autumn forest, wildlife photography'
+];
+ideas.forEach(t => {
+  const c = document.createElement('span'); c.className = 'chip'; c.textContent = t.split(',')[0];
+  c.onclick = () => { $('prompt').value = t; }; $('chips').append(c);
+});
+
+$('go').addEventListener('click', () => {
+  const prompt = $('prompt').value.trim();
+  if (!prompt) return;
+  const [w, h] = $('size').value.split('x');
+  const seed = $('seed').value !== '' ? $('seed').value : Math.floor(Math.random() * 1e6);
+  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
+    '?width=' + w + '&height=' + h + '&seed=' + seed + '&model=' + $('model').value + '&nologo=true';
+  const t0 = Date.now();
+  $('go').disabled = true;
+  $('save').hidden = true;
+  $('stage').innerHTML = '<div><div class="spinner"></div>Generating…</div>';
+  const tick = setInterval(() => { $('meta').textContent = ((Date.now() - t0) / 1000).toFixed(0) + ' s elapsed'; }, 500);
+  const img = new Image();
+  img.alt = prompt;
+  img.onload = () => {
+    clearInterval(tick);
+    $('stage').replaceChildren(img);
+    $('meta').textContent = ((Date.now() - t0) / 1000).toFixed(1) + ' s · seed ' + seed;
+    $('save').href = url; $('save').hidden = false;
+    const th = new Image(); th.src = url; th.alt = prompt; th.title = prompt;
+    th.onclick = () => { $('stage').replaceChildren(th.cloneNode()); $('stage').firstChild.style.maxWidth = '100%'; };
+    $('thumbs').prepend(th);
+    $('go').disabled = false;
+  };
+  img.onerror = () => {
+    clearInterval(tick);
+    $('stage').innerHTML = '<span class="err">The cloud preview is busy or unavailable. Please try again in a moment.</span>';
+    $('meta').textContent = '';
+    $('go').disabled = false;
+  };
+  img.src = url;
+});
+</script>
+</body>
+</html>
