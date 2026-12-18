@@ -20,8 +20,8 @@
   <text x="270" y="150" font-family="Segoe UI, system-ui, sans-serif" font-size="78" font-weight="700" fill="#fff">Portable SD</text>
   <text x="272" y="205" font-family="Segoe UI, system-ui, sans-serif" font-size="30" fill="#aab3d6">Stable Diffusion on a pen drive. Offline. No install.</text>
   <g font-family="Segoe UI, system-ui, sans-serif" font-size="20" fill="#0b1020" font-weight="600">
-    <rect x="272" y="235" width="150" height="38" rx="19" fill="#7c9cff"/><text x="297" y="260">Windows 10/11</text>
-    <rect x="436" y="235" width="120" height="38" rx="19" fill="#9fe3b4"/><text x="462" y="260">CPU + GPU</text>
-    <rect x="570" y="235" width="120" height="38" rx="19" fill="#ffcf6b"/><text x="597" y="260">100% local</text>
+    <rect x="272" y="235" width="190" height="38" rx="19" fill="#7c9cff"/><text x="297" y="260">Windows + Linux</text>
+    <rect x="476" y="235" width="120" height="38" rx="19" fill="#9fe3b4"/><text x="502" y="260">CPU + GPU</text>
+    <rect x="610" y="235" width="120" height="38" rx="19" fill="#ffcf6b"/><text x="637" y="260">100% local</text>
   </g>
 </svg>
