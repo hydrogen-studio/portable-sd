@@ -5,9 +5,9 @@
 # Portable SD
 
 **A Stable Diffusion image generator that lives on a pen drive.**
-Plug it into any Windows PC, double-click one file, and start creating images in your browser, with no Python, no installer and no internet needed after setup.
+Plug it into a Windows or Linux PC, run one file, and start creating images in your browser, with no installer, no cloud and no internet needed after setup.
 
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](#requirements)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6?logo=linux&logoColor=white)](#requirements)
 [![Engine](https://img.shields.io/badge/engine-stable--diffusion.cpp-7c9cff)](https://github.com/leejet/stable-diffusion.cpp)
 [![Backends](https://img.shields.io/badge/backends-CPU%20%7C%20Vulkan%20GPU-9fe3b4)](#gpu-or-cpu)
 [![Offline](https://img.shields.io/badge/runs-100%25%20offline-ffcf6b)](#how-it-works)
@@ -21,10 +21,11 @@ Plug it into any Windows PC, double-click one file, and start creating images in
 
 ## Why this exists
 
-Most local image generators need Python, CUDA, gigabytes of dependencies and an afternoon of setup. Portable SD takes a different route:
+Most local image generators need Python environments, CUDA, gigabytes of dependencies and an afternoon of setup. Portable SD takes a different route:
 
 - **Nothing to install.** Everything, including the engine and models, sits in one folder.
-- **Works on any PC.** NVIDIA, AMD and Intel GPUs run through Vulkan. No GPU? It falls back to the CPU.
+- **Works on Windows and Linux.** The same folder and the same web page run on both.
+- **Any GPU.** NVIDIA, AMD and Intel GPUs run through Vulkan. No GPU? It falls back to the CPU.
 - **Private by design.** Prompts and images never leave the machine.
 - **Pen-drive friendly.** Set it up once at home, then use it on a friend's computer with no internet.
 
@@ -45,14 +46,21 @@ Most local image generators need Python, CUDA, gigabytes of dependencies and an 
 
 ### Requirements
 
-- Windows 10 or 11, 64-bit
+| | Windows | Linux |
+|---|---|---|
+| **System** | Windows 10 or 11, 64-bit | x86_64 distro such as Ubuntu, Debian, Fedora or Arch |
+| **Tools** | Nothing extra (PowerShell is built in) | `curl`, `unzip` and `python3` |
+| **GPU mode** | A graphics driver with Vulkan support | `libvulkan1` and a Vulkan driver, for example `mesa-vulkan-drivers` |
+
+Everyone also needs:
+
 - A 16 GB or larger USB drive (USB 3 is much faster) or any folder on your disk
 - Internet **only** for the first setup (about 2 GB of downloads)
 - 8 GB RAM recommended for SD 1.5
 
 ### 1. Get the files
 
-```powershell
+```bash
 git clone https://github.com/hydrogen-studio/portable-sd.git
 ```
 
@@ -60,7 +68,17 @@ Or press **Code → Download ZIP** and unzip it onto your pen drive.
 
 ### 2. Run the one-time setup
 
-Double-click **`setup.bat`**. It downloads:
+**Windows:** double-click **`setup.bat`**.
+
+**Linux:**
+
+```bash
+cd portable-sd
+sudo apt install curl unzip python3      # Debian/Ubuntu, skip if already installed
+bash setup.sh
+```
+
+Setup downloads:
 
 - the stable-diffusion.cpp engine (CPU build and Vulkan GPU build)
 - Stable Diffusion 1.5 in Q8 `.gguf` format (about 1.7 GB)
@@ -70,9 +88,19 @@ It is safe to run again: finished downloads are skipped and broken ones resume.
 
 ### 3. Generate
 
-Double-click **`start.bat`**. Your browser opens at `http://localhost:7860`. Type a prompt and press **Generate**.
+**Windows:** double-click **`start.bat`**.
 
-> **On a friend's PC:** plug in the drive, run `start.bat`, wait for the browser. Close the black window before unplugging.
+**Linux:**
+
+```bash
+bash start.sh
+```
+
+Your browser opens at `http://localhost:7860`. Type a prompt and press **Generate**.
+
+> **On a friend's PC:** plug in the drive, start the generator, wait for the browser. Close the black window (Windows) or press `Ctrl+C` (Linux) before unplugging.
+
+> **Pen-drive tip for Linux:** a drive formatted as FAT32 or exFAT cannot mark files as executable, so always start with `bash start.sh` rather than `./start.sh`.
 
 ## Modes
 
@@ -109,58 +137,75 @@ FLUX-style models that are split into several files are **not** supported.
 
 ## GPU or CPU
 
-The GPU option uses **Vulkan**, which works on NVIDIA, AMD and Intel graphics. If a GPU run fails, the app retries on the CPU automatically. If GPU images look broken (common on some integrated AMD chips), choose **CPU**, or keep **decode on CPU** ticked. Use **Test CPU vs GPU on this PC** to see which is faster on the machine in front of you.
+The GPU option uses **Vulkan**, which works on NVIDIA, AMD and Intel graphics.
+
+- **Windows:** current graphics drivers include Vulkan.
+- **Linux:** install the loader and a driver, for example `sudo apt install libvulkan1 mesa-vulkan-drivers`. NVIDIA users install the vendor driver. Run `vulkaninfo --summary` (from `vulkan-tools`) to check that your GPU shows up.
+
+If a GPU run fails, the app retries on the CPU automatically. If GPU images look broken (common on some integrated AMD chips), choose **CPU**, or keep **decode on CPU** ticked. Use **Test CPU vs GPU on this PC** to see which is faster on the machine in front of you.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Browser UI<br/>ui.html] -- fetch /generate --> B[server.ps1<br/>PowerShell HttpListener]
-    B -- starts process --> C[stable-diffusion.cpp<br/>sd-cli.exe]
+    A[Browser UI<br/>ui.html] -- fetch /generate --> B[Local server<br/>server.ps1 or server.py]
+    B -- starts process --> C[stable-diffusion.cpp<br/>sd-cli]
     C -- writes PNG --> D[(outputs/)]
     B -- serves /outputs --> A
     M[(models/)] --> C
 ```
 
-1. `start.bat` launches `server.ps1`, a tiny web server built on .NET's `HttpListener`. Nothing else is required, because PowerShell ships with Windows.
-2. The page posts your settings to `/generate`. The server clamps them to safe ranges and runs `sd-cli.exe` from [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp).
+1. `start.bat` (Windows) or `start.sh` (Linux) launches a tiny local web server. On Windows it is `server.ps1`, built on .NET's `HttpListener`. On Linux it is `server.py`, which uses only Python's standard library. Nothing else is required.
+2. The page posts your settings to `/generate`. The server clamps them to safe ranges and runs `sd-cli` from [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp).
 3. The finished PNG lands in `outputs/` and the page shows it.
+
+Both servers speak the same API, so one `ui.html` serves both systems.
 
 ## Project layout
 
 ```
 portable-sd/
-├── setup.bat        one-time setup launcher
-├── setup.ps1        downloads engine + models
-├── start.bat        starts the generator
-├── server.ps1       local web server and job runner
-├── ui.html          the web interface
+├── setup.bat        Windows: one-time setup launcher
+├── setup.ps1        Windows: downloads engine + models
+├── start.bat        Windows: starts the generator
+├── server.ps1       Windows: local web server and job runner
+├── setup.sh         Linux: one-time setup (engine + models)
+├── start.sh         Linux: starts the generator
+├── server.py        Linux: local web server and job runner
+├── ui.html          the web interface (shared)
 ├── docs/            GitHub Pages preview site
 ├── bin/             engines (created by setup, git-ignored)
 ├── models/          checkpoints, LoRA, VAE (git-ignored)
 └── outputs/         your generated images (git-ignored)
 ```
 
+Windows and Linux builds of the engine live in the same `bin/` folder, so one pen drive can serve both systems. Delete `bin/` and run setup again when you switch between the two.
+
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| "CPU engine missing" | Run `setup.bat` again. If a download failed, grab the Windows zip from the [releases page](https://github.com/leejet/stable-diffusion.cpp/releases) and unzip it into `bin\cpu` or `bin\vulkan`. |
-| "Could not start on port 7860" | The generator is already running. Close the other black window. |
+| "CPU engine missing" | Run setup again. If a download failed, grab the zip for your system from the [releases page](https://github.com/leejet/stable-diffusion.cpp/releases) and unzip it into `bin/cpu` or `bin/vulkan`. |
+| Linux: setup cannot find a release | GitHub limits anonymous requests. Wait a few minutes, or download the `Linux-Ubuntu-…-x86_64` zip (CPU) and the `…-vulkan` zip (GPU) by hand into `bin/cpu` and `bin/vulkan`. |
+| Linux: "Permission denied" | Start with `bash setup.sh` and `bash start.sh`, or run `chmod +x setup.sh start.sh server.py`. |
+| Linux: "Illegal instruction" | Your CPU is too old for the prebuilt CPU engine. Try **GPU (Vulkan)** if your graphics card supports it. |
+| Linux: GPU not used | Install Vulkan drivers (see above) and check `vulkaninfo --summary`. |
+| "Could not start on port 7860" | The generator is already running. Close the other window or stop the other process. |
 | Broken or noisy GPU images | Choose **CPU**, or tick *decode the final image on CPU*. |
 | Out of memory | Use a Q4 model, a smaller size such as 384 × 384, or close other apps. |
 | Very slow | Use USB 3, **Fast** mode, and more CPU threads. |
-| A download keeps failing | Re-run `setup.bat`. Downloads resume. Or save the file manually to the path shown in the warning. |
+| A download keeps failing | Re-run setup. Downloads resume. Or save the file manually to the path shown in the warning. |
 
 ## Security notes
 
 - The server listens on `localhost` only and cannot be reached from other computers.
 - Requests that change anything (`POST`) are accepted only when they come from the app's own page.
+- The Linux server also checks the `Host` header to block web-page tricks aimed at local servers.
 - Model links must be `https://` and end in `.safetensors`, `.gguf` or `.ckpt`.
 
 ## Preview website
 
-The [`docs/`](docs) folder is a static site for GitHub Pages. It explains the project and includes a **cloud demo** that generates images in the browser so visitors can try prompts before downloading. The cloud demo uses a free third-party image service, while the real tool runs fully offline on your own PC.
+The [`docs/`](docs) folder is a static site for GitHub Pages. It explains the project, shows Windows and Linux install steps, and includes a **cloud demo** that generates images in the browser so visitors can try prompts before downloading. The cloud demo uses a free third-party image service, while the real tool runs fully offline on your own PC.
 
 To publish it: **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
 
