@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Portable SD: Stable Diffusion on a pen drive</title>
-<meta name="description" content="Portable SD is an offline Stable Diffusion image generator for Windows that runs from a USB drive. Try the live preview below.">
+<title>Portable SD: Stable Diffusion on a pen drive for Windows and Linux</title>
+<meta name="description" content="Portable SD is an offline Stable Diffusion image generator for Windows and Linux that runs from a USB drive. Try the live preview below.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
 <style>
   :root { color-scheme: dark; --bg:#0d0f1c; --bg2:#14172b; --panel:#171a30; --line:#2a2f52; --text:#eceefb; --mute:#9aa3c7; --accent:#7c9cff; --accent2:#c58bff; --ok:#9fe3b4; --bad:#ff8a8a; }
@@ -57,12 +57,21 @@
   .card h3 { margin:0 0 6px; font-size:17px; }
   .card p { margin:0; color:var(--mute); font-size:14px; }
   .card .ic { font-size:26px; margin-bottom:8px; }
+  .tabs { display:inline-flex; gap:4px; padding:4px; background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:20px; }
+  .tab { padding:8px 20px; border:0; border-radius:9px; background:transparent; color:var(--mute); font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+  .tab[aria-selected="true"] { background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b1020; }
+  .os[hidden] { display:none; }
   .steps { counter-reset:s; display:grid; gap:14px; }
   .step { display:flex; gap:16px; align-items:flex-start; }
   .step::before { counter-increment:s; content:counter(s); flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#0b1020; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
   .step h3 { margin:0; font-size:17px; }
   .step p { margin:2px 0 0; color:var(--mute); font-size:14px; }
+  .codebox { position:relative; margin-top:8px; }
+  pre { margin:0; padding:14px 16px; background:#0f1124; border:1px solid var(--line); border-radius:10px; overflow-x:auto; font-size:13px; line-height:1.55; color:#d9defa; }
+  .copy { position:absolute; top:8px; right:8px; padding:4px 10px; font-size:12px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--mute); cursor:pointer; }
+  .copy:hover { color:var(--text); }
   code { background:#0f1124; border:1px solid var(--line); padding:1px 7px; border-radius:6px; font-size:13px; }
+  pre code { background:none; border:0; padding:0; }
   footer { border-top:1px solid var(--line); margin-top:30px; padding:26px 0 40px; color:var(--mute); font-size:14px; text-align:center; }
 </style>
 </head>
@@ -75,12 +84,12 @@
 
   <header class="hero" id="top">
     <h1>Stable Diffusion on a <span class="grad">pen drive</span></h1>
-    <p>Plug it into any Windows PC, run one file, and generate images in your browser. Offline, private, and no installation.</p>
+    <p>Plug it into a Windows or Linux PC, run one file, and generate images in your browser. Offline, private, and no installation.</p>
     <div class="cta">
       <a class="btn primary" id="ctaDownload" href="#">Download</a>
       <a class="btn" href="#demo">Try the live preview</a>
     </div>
-    <div class="pills"><span class="pill">Windows 10/11</span><span class="pill">CPU + Vulkan GPU</span><span class="pill">100% offline</span><span class="pill">Open source · MIT</span></div>
+    <div class="pills"><span class="pill">Windows 10/11</span><span class="pill">Linux x86_64</span><span class="pill">CPU + Vulkan GPU</span><span class="pill">100% offline</span><span class="pill">Open source · MIT</span></div>
   </header>
 
   <section id="demo">
@@ -116,22 +125,43 @@
     <h2>Why Portable SD</h2>
     <p class="sub">Everything is in one folder. Nothing touches the host computer.</p>
     <div class="cards">
-      <div class="card"><div class="ic">🔌</div><h3>Plug and play</h3><p>Run <code>start.bat</code> on any Windows PC. No Python, no installer, no admin rights.</p></div>
+      <div class="card"><div class="ic">🔌</div><h3>Plug and play</h3><p>Run <code>start.bat</code> on Windows or <code>start.sh</code> on Linux. No installer, no admin rights, no Python environments.</p></div>
+      <div class="card"><div class="ic">🐧</div><h3>Windows and Linux</h3><p>One folder, one web page, two launchers. Linux needs only curl, unzip and python3.</p></div>
       <div class="card"><div class="ic">🔒</div><h3>Private</h3><p>Prompts and images never leave the machine. It even works with no internet.</p></div>
       <div class="card"><div class="ic">⚡</div><h3>GPU or CPU</h3><p>Vulkan acceleration for NVIDIA, AMD and Intel, with automatic CPU fallback.</p></div>
       <div class="card"><div class="ic">🎛️</div><h3>Three modes</h3><p>Fast LCM in 4 steps, SD-Turbo, or a 20-step Quality mode with DPM++ 2M.</p></div>
       <div class="card"><div class="ic">📦</div><h3>Model manager</h3><p>Install models from a list or a link, and shrink them to compact Q8 files.</p></div>
-      <div class="card"><div class="ic">⏱️</div><h3>CPU vs GPU test</h3><p>One click benchmarks the PC in front of you and picks the faster option.</p></div>
     </div>
   </section>
 
   <section id="start">
     <h2>Get started in 3 steps</h2>
-    <p class="sub">Requires Windows 10/11 (64-bit) and a 16 GB or larger drive.</p>
-    <div class="steps">
-      <div class="step"><div><h3>Download and copy to your drive</h3><p>Unzip the project onto a USB 3 pen drive or any folder.</p></div></div>
-      <div class="step"><div><h3>Run <code>setup.bat</code> once</h3><p>Downloads the engine and Stable Diffusion 1.5 (about 2 GB). Needs internet this one time.</p></div></div>
-      <div class="step"><div><h3>Run <code>start.bat</code></h3><p>Your browser opens at <code>localhost:7860</code>. Type a prompt and press Generate.</p></div></div>
+    <p class="sub">You need about 2 GB of space and internet for the first setup only.</p>
+
+    <div class="tabs" role="tablist" aria-label="Operating system">
+      <button class="tab" role="tab" id="tab-win" aria-controls="os-win" aria-selected="true">Windows</button>
+      <button class="tab" role="tab" id="tab-lin" aria-controls="os-lin" aria-selected="false">Linux</button>
+    </div>
+
+    <div class="os" id="os-win" role="tabpanel" aria-labelledby="tab-win">
+      <div class="steps">
+        <div class="step"><div><h3>Download and copy to your drive</h3><p>Unzip the project onto a USB 3 pen drive or any folder. Needs Windows 10 or 11, 64-bit.</p></div></div>
+        <div class="step"><div><h3>Double-click <code>setup.bat</code> once</h3><p>Downloads the engine and Stable Diffusion 1.5 (about 2 GB).</p></div></div>
+        <div class="step"><div><h3>Double-click <code>start.bat</code></h3><p>Your browser opens at <code>localhost:7860</code>. Type a prompt and press Generate.</p></div></div>
+      </div>
+    </div>
+
+    <div class="os" id="os-lin" role="tabpanel" aria-labelledby="tab-lin" hidden>
+      <div class="steps">
+        <div class="step"><div><h3>Install the basics and get the files</h3><p>Needs curl, unzip and python3. On Debian or Ubuntu:</p>
+          <div class="codebox"><button class="copy" type="button">Copy</button><pre><code>sudo apt install curl unzip python3 git
+git clone https://github.com/hydrogen-studio/portable-sd.git
+cd portable-sd</code></pre></div></div></div>
+        <div class="step"><div><h3>Run the one-time setup</h3><p>Downloads the engine and Stable Diffusion 1.5 (about 2 GB).</p>
+          <div class="codebox"><button class="copy" type="button">Copy</button><pre><code>bash setup.sh</code></pre></div></div></div>
+        <div class="step"><div><h3>Start the generator</h3><p>Your browser opens at <code>localhost:7860</code>. For GPU mode also run <code>sudo apt install libvulkan1 mesa-vulkan-drivers</code>.</p>
+          <div class="codebox"><button class="copy" type="button">Copy</button><pre><code>bash start.sh</code></pre></div></div></div>
+      </div>
     </div>
   </section>
 
@@ -152,6 +182,27 @@ const $ = id => document.getElementById(id);
   ['navRepo','footRepo'].forEach(i => $(i).href = url);
   $('ctaDownload').href = url + (m && repo ? '/archive/refs/heads/main.zip' : '');
 })();
+
+// OS tabs: pick the visitor's system by default
+function showOS(os) {
+  const win = os === 'win';
+  $('os-win').hidden = !win; $('os-lin').hidden = win;
+  $('tab-win').setAttribute('aria-selected', win);
+  $('tab-lin').setAttribute('aria-selected', !win);
+}
+$('tab-win').onclick = () => showOS('win');
+$('tab-lin').onclick = () => showOS('lin');
+showOS(/Windows/i.test(navigator.userAgent) ? 'win' : /Linux|X11/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent) ? 'lin' : 'win');
+
+// Copy buttons on code blocks
+document.querySelectorAll('.copy').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const text = btn.parentElement.querySelector('code').textContent;
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+    catch (e) { btn.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  });
+});
 
 const ideas = [
   'a cozy cabin in snowy mountains at dusk, warm lights, cinematic',
